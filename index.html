@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111827">
+  <title>Moliyam — Shaxsiy moliya</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f3f5f9;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --text: #171a21;
+      --muted: #747b8b;
+      --line: #e8ebf1;
+      --primary: #6658d3;
+      --primary-soft: #eeeafd;
+      --green: #24a77a;
+      --green-soft: #e8f7f1;
+      --red: #dc5d67;
+      --red-soft: #fdecef;
+      --shadow: 0 10px 32px rgba(28, 32, 43, 0.06);
+    }
+    [data-theme="dark"] {
+      --bg: #10131a;
+      --panel: #191d27;
+      --panel-2: #202531;
+      --text: #f4f5f7;
+      --muted: #a2a8b5;
+      --line: #303644;
+      --primary: #9185ef;
+      --primary-soft: #2b2943;
+      --green-soft: #19382f;
+      --red-soft: #40232a;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Manrope", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background .2s, color .2s;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { min-height: 100vh; display: grid; grid-template-columns: 238px minmax(0, 1fr); }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; padding: 28px 20px;
+      background: var(--panel); border-right: 1px solid var(--line);
+      display: flex; flex-direction: column;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px 30px; font-weight: 800; font-size: 20px; }
+    .brand-mark {
+      width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+      background: var(--primary); color: white; box-shadow: 0 8px 18px rgba(102,88,211,.25);
+    }
+    .nav { display: grid; gap: 7px; }
+    .nav button {
+      border: 0; background: transparent; color: var(--muted); border-radius: 10px;
+      display: flex; align-items: center; gap: 12px; padding: 12px 13px; font-weight: 700; text-align: left;
+    }
+    .nav button.active { background: var(--primary-soft); color: var(--primary); }
+    .sidebar-foot { margin-top: auto; }
+    .theme-row { display: flex; gap: 8px; }
+    .icon-btn {
+      width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 12px;
+      display: grid; place-items: center; background: var(--panel-2); color: var(--text);
+    }
+    .main { padding: 28px 34px 44px; min-width: 0; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    .topbar h1 { margin: 0 0 4px; font-size: 24px; }
+    .topbar p { margin: 0; color: var(--muted); font-size: 13px; }
+    .top-actions { display: flex; gap: 9px; align-items: center; }
+    .btn {
+      border: 0; border-radius: 11px; min-height: 43px; padding: 0 15px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800;
+    }
+    .btn-primary { background: var(--primary); color: white; box-shadow: 0 8px 18px rgba(102,88,211,.18); }
+    .btn-secondary { background: var(--panel); color: var(--text); border: 1px solid var(--line); }
+    .period-tabs { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px; display: flex; }
+    .period-tabs button {
+      border: 0; background: transparent; color: var(--muted); border-radius: 8px;
+      min-height: 34px; padding: 0 12px; font-size: 12px; font-weight: 800;
+    }
+    .period-tabs button.active { background: var(--primary); color: white; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+    .stat { padding: 18px; min-height: 118px; }
+    .stat-label { color: var(--muted); font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; }
+    .stat-value { margin-top: 14px; font-size: 21px; font-weight: 800; letter-spacing: -.4px; }
+    .stat-change { margin-top: 7px; font-size: 11px; color: var(--muted); }
+    .income { color: var(--green); } .expense { color: var(--red); }
+    .dashboard-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .chart-card { padding: 18px; min-height: 320px; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .card-head h2 { margin: 0; font-size: 15px; }
+    .chart-wrap { height: 260px; position: relative; }
+    .budget-card { padding: 18px; }
+    .budget-value { display: flex; justify-content: space-between; align-items: end; margin: 15px 0 10px; }
+    .budget-value strong { font-size: 20px; }
+    .progress { height: 10px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+    .progress div { height: 100%; width: 0; background: var(--green); border-radius: 99px; transition: width .35s, background .25s; }
+    .budget-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-top: 9px; }
+    .budget-edit { margin-top: 16px; display: flex; gap: 8px; }
+    .field {
+      width: 100%; min-height: 43px; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--panel-2); color: var(--text); padding: 10px 12px; outline: none;
+    }
+    .field:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+    .transactions { padding: 18px; }
+    .table-tools { display: flex; gap: 8px; }
+    .search { max-width: 250px; }
+    .table-wrap { overflow-x: auto; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; min-width: 700px; }
+    th { color: var(--muted); font-size: 11px; text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--line); }
+    td { padding: 12px 10px; border-bottom: 1px solid var(--line); font-size: 13px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .category { display: inline-flex; align-items: center; gap: 8px; }
+    .category-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+    .type-badge { display: inline-block; padding: 5px 8px; border-radius: 7px; font-size: 11px; font-weight: 800; }
+    .type-income { background: var(--green-soft); color: var(--green); }
+    .type-expense { background: var(--red-soft); color: var(--red); }
+    .row-actions { display: flex; gap: 5px; }
+    .mini-btn { border: 0; width: 32px; height: 32px; border-radius: 8px; background: var(--panel-2); color: var(--muted); }
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50; display: none; place-items: center;
+      background: rgba(12, 15, 22, .48); backdrop-filter: blur(5px); padding: 20px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal { width: min(520px, 100%); background: var(--panel); border-radius: 18px; box-shadow: 0 24px 70px rgba(0,0,0,.22); padding: 20px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .modal-head h2 { margin: 0; font-size: 18px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-group { display: grid; gap: 7px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { color: var(--muted); font-size: 11px; font-weight: 800; }
+    .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    .toast {
+      position: fixed; right: 24px; bottom: 24px; z-index: 60; padding: 12px 16px;
+      border-radius: 11px; background: var(--text); color: var(--panel); font-size: 12px;
+      font-weight: 800; opacity: 0; transform: translateY(10px); transition: .25s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .empty { color: var(--muted); text-align: center; padding: 28px; }
+    .section-card { padding: 18px; margin-top: 14px; }
+    .section-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .insights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: -8px 0 14px; }
+    .insight { padding: 15px 16px; }
+    .insight-label { color: var(--muted); font-size: 11px; font-weight: 800; }
+    .insight-value { margin-top: 8px; font-weight: 800; font-size: 15px; }
+    .quick-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .quick-chip { border: 1px solid var(--line); background: var(--panel-2); color: var(--text); border-radius: 10px; padding: 9px 12px; font-size: 12px; font-weight: 800; }
+    .quick-chip:hover { border-color: var(--primary); color: var(--primary); }
+    .list-stack { display: grid; gap: 10px; }
+    .list-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 11px; }
+    .list-item-main { min-width: 0; flex: 1; }
+    .list-item-title { font-weight: 800; font-size: 13px; }
+    .list-item-sub { color: var(--muted); font-size: 11px; margin-top: 4px; }
+    .list-item-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .inline-form { display: flex; gap: 8px; margin: 12px 0 14px; }
+    .inline-form .field { min-width: 0; }
+    .goal-progress { margin: 8px 0 0; }
+    .goal-progress .progress { height: 8px; }
+    .small-btn { min-height: 34px; padding: 0 10px; font-size: 11px; }
+    .muted { color: var(--muted); }
+    .top-tools { display: flex; align-items: center; gap: 8px; }
+    .rate-box { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; font-weight: 800; }
+    .rate-box input { width: 120px; }
+    .backup-tools { display: flex; gap: 7px; }
+    .file-input { display: none; }
+    @media (max-width: 1050px) {
+      .app { grid-template-columns: 82px minmax(0, 1fr); }
+      .sidebar { padding: 22px 12px; align-items: center; }
+      .brand { padding: 0 0 28px; } .brand span:last-child { display: none; }
+      .nav button { width: 48px; height: 48px; justify-content: center; padding: 0; }
+      .nav button span { display: none; }
+    }
+    @media (max-width: 820px) {
+      .app { display: block; }
+      .sidebar {
+        position: fixed; z-index: 40; bottom: 0; top: auto; width: 100%; height: 66px;
+        padding: 8px 14px; border-right: 0; border-top: 1px solid var(--line);
+        flex-direction: row; justify-content: center;
+      }
+      .brand, .sidebar-foot { display: none; }
+      .nav { width: 100%; display: flex; overflow-x: auto; gap: 4px; scrollbar-width: none; }
+      .nav button { flex: 1 0 52px; width: auto; min-width: 52px; }
+      .nav button span { display: none; }
+      .main { padding: 20px 16px 86px; }
+      .topbar { align-items: flex-start; }
+      .top-actions { flex-wrap: wrap; justify-content: flex-end; }
+      .top-actions .period-tabs { order: 3; width: 100%; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .dashboard-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 540px) {
+      .topbar { display: block; }
+      .top-actions { margin-top: 14px; justify-content: space-between; }
+      .top-actions .btn-secondary span { display: none; }
+      .top-actions .entry-button span { display: inline; }
+      .stats { grid-template-columns: 1fr 1fr; gap: 9px; }
+      .stat { min-height: 108px; padding: 14px; }
+      .stat-value { font-size: 16px; }
+      .chart-card, .transactions, .budget-card { padding: 14px; }
+      .section-card { padding: 14px; }
+      .insights { grid-template-columns: 1fr; gap: 8px; }
+      .insight { padding: 12px 14px; }
+      .section-grid { grid-template-columns: 1fr; }
+      .top-tools { width: 100%; flex-wrap: wrap; }
+      .rate-box { flex: 1; }
+      .rate-box input { width: 100px; }
+      .backup-tools { width: 100%; }
+      .backup-tools .btn { flex: 1; }
+      .inline-form { flex-wrap: wrap; }
+      .inline-form .field { flex: 1 1 130px; }
+      .list-item { align-items: flex-start; }
+      .list-item-actions { max-width: 45%; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-group.full { grid-column: auto; }
+      .table-tools { width: 100%; }
+      .search { max-width: none; }
+      .card-head { align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">M</div><span>Moliyam</span>
+      </div>
+      <nav class="nav">
+        <button class="active" data-scroll="dashboard"><b>⌂</b><span>Bosh sahifa</span></button>
+        <button data-scroll="transactions"><b>↹</b><span>Tranzaksiyalar</span></button>
+        <button data-scroll="budget"><b>◔</b><span>Byudjet</span></button>
+        <button data-scroll="goals"><b>☆</b><span>Maqsadlar</span></button>
+        <button data-scroll="subscriptions"><b>⟳</b><span>Obunalar</span></button>
+        <button data-scroll="debts"><b>⇄</b><span>Qarzlar</span></button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="theme-row">
+          <button class="icon-btn" id="themeToggle" title="Mavzuni o'zgartirish">☾</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main" id="dashboard">
+      <header class="topbar">
+        <div>
+          <h1>Xush kelibsiz!</h1>
+          <p id="todayText"></p>
+        </div>
+        <div class="top-actions">
+          <label class="rate-box" title="Joriy 1 USD kursi">1 USD =
+            <input class="field" id="exchangeRate" type="number" min="1" step="1" aria-label="Dollar kursi">
+            so'm
+          </label>
+          <div class="period-tabs" id="periodTabs">
+            <button data-period="week">1 hafta</button>
+            <button class="active" data-period="month">1 oy</button>
+            <button data-period="year">1 yil</button>
+          </div>
+          <button class="btn btn-secondary" id="exportBtn" title="CSV yuklab olish">⇩ <span>Eksport</span></button>
+          <div class="backup-tools">
+            <button class="btn btn-secondary" id="exportJsonBtn" title="JSON zaxira">JSON ⇩</button>
+            <button class="btn btn-secondary" id="importJsonBtn" title="JSON tiklash">JSON ⇧</button>
+            <input class="file-input" id="importFile" type="file" accept=".json,application/json">
+          </div>
+          <button class="btn btn-secondary" id="addSalaryBtn">＋ <span>Oylik maosh</span></button>
+          <button class="btn btn-primary entry-button" id="addExpenseBtn">－ <span>Xarajat qo'shish</span></button>
+        </div>
+      </header>
+
+      <section class="insights" aria-label="Aqlli tahlil">
+        <article class="card insight"><div class="insight-label">Kunlik o'rtacha xarajat</div><div class="insight-value" id="insightDaily">—</div></article>
+        <article class="card insight"><div class="insight-label">Eng ko'p xarajat kategoriyasi</div><div class="insight-value" id="insightCategory">—</div></article>
+        <article class="card insight"><div class="insight-label">Oldingi davrga nisbatan</div><div class="insight-value" id="insightChange">—</div></article>
+      </section>
+
+      <section class="card section-card" id="quickTemplates">
+        <div class="card-head"><h2>Tezkor kiritish</h2><button class="btn btn-secondary small-btn" id="addTemplateBtn">＋ Shablon qo'shish</button></div>
+        <div class="quick-row" id="templateList"></div>
+      </section>
+
+      <section class="stats">
+        <article class="card stat">
+          <div class="stat-label"><span>Umumiy balans</span><span>●</span></div>
+          <div class="stat-value" id="balanceValue">0 so'm</div>
+          <div class="stat-change" id="balanceChange">Barcha vaqt</div>
+        </article>
+        <article class="card stat">
+          <div class="stat-label"><span>Jami kirim</span><span class="income">↗</span></div>
+          <div class="stat-value income" id="incomeValue">0 so'm</div>
+          <div class="stat-change" id="incomeCount">0 ta tranzaksiya</div>
+        </article>
+        <article class="card stat">
+          <div class="stat-label"><span>Jami chiqim</span><span class="expense">↘</span></div>
+          <div class="stat-value expense" id="expenseValue">0 so'm</div>
+          <div class="stat-change" id="expenseCount">0 ta tranzaksiya</div>
+        </article>
+        <article class="card stat">
+          <div class="stat-label"><span>Tejalgan mablag'</span><span>%</span></div>
+          <div class="stat-value" id="savingsValue">0%</div>
+          <div class="stat-change" id="savingsChange">Kirimdan qoldiqli summa</div>
+        </article>
+      </section>
+
+      <section class="dashboard-grid">
+        <article class="card chart-card">
+          <div class="card-head"><h2>Kirim va chiqim dinamikasi</h2></div>
+          <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+        </article>
+        <article class="card chart-card">
+          <div class="card-head"><h2>Chiqimlar bo'yicha</h2></div>
+          <div class="chart-wrap"><canvas id="doughnutChart"></canvas></div>
+        </article>
+      </section>
+
+      <section class="card budget-card" id="budget">
+        <div class="card-head"><h2>Oylik xarajat limiti</h2></div>
+        <div class="budget-value"><strong id="budgetSpent">0 so'm</strong><span id="budgetLimitText" class="stat-change">Limit o'rnatilmagan</span></div>
+        <div class="progress"><div id="budgetProgress"></div></div>
+        <div class="budget-meta"><span id="budgetPercent">0% ishlatilgan</span><span id="budgetRemaining">Qoldiq: —</span></div>
+        <div class="budget-edit">
+          <input class="field" id="budgetInput" type="number" min="0" placeholder="Limitni kiriting (so'm)">
+          <button class="btn btn-primary" id="saveBudgetBtn">Saqlash</button>
+        </div>
+      </section>
+
+      <section class="section-grid">
+        <article class="card section-card" id="goals">
+          <div class="card-head"><h2>Jamg'arma maqsadlari</h2></div>
+          <form class="inline-form" id="goalForm">
+            <input class="field" id="goalName" maxlength="60" placeholder="Maqsad nomi" required>
+            <input class="field" id="goalTarget" type="number" min="1" placeholder="Kerakli summa (so'm)" required>
+            <button class="btn btn-primary small-btn" type="submit">Qo'shish</button>
+          </form>
+          <div class="list-stack" id="goalList"></div>
+        </article>
+        <article class="card section-card" id="subscriptions">
+          <div class="card-head"><h2>Takrorlanuvchi to'lovlar</h2></div>
+          <form class="inline-form" id="subscriptionForm">
+            <input class="field" id="subscriptionName" maxlength="60" placeholder="To'lov nomi" required>
+            <input class="field" id="subscriptionAmount" type="number" min="1" placeholder="Summa (so'm)" required>
+            <button class="btn btn-primary small-btn" type="submit">Qo'shish</button>
+          </form>
+          <div class="list-stack" id="subscriptionList"></div>
+        </article>
+      </section>
+
+      <section class="card section-card" id="debts">
+        <div class="card-head"><h2>Qarzlar daftarchasi <span class="muted" style="font-size:11px;font-weight:500">— asosiy balansga kiritilmaydi</span></h2></div>
+        <form class="inline-form" id="debtForm">
+          <select class="field" id="debtType" aria-label="Qarz turi"><option value="given">Qarz berdim</option><option value="taken">Qarz oldim</option></select>
+          <input class="field" id="debtPerson" maxlength="60" placeholder="Kimga / kimdan" required>
+          <input class="field" id="debtAmount" type="number" min="1" placeholder="Summa (so'm)" required>
+          <input class="field" id="debtDate" type="date" required>
+          <button class="btn btn-primary small-btn" type="submit">Qayd etish</button>
+        </form>
+        <div class="list-stack" id="debtList"></div>
+      </section>
+
+      <section class="card transactions" id="transactions" style="margin-top:14px">
+        <div class="card-head">
+          <h2>Oxirgi tranzaksiyalar</h2>
+          <div class="table-tools">
+            <input class="field search" id="searchInput" type="search" placeholder="Izoh bo'yicha qidirish...">
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Sana</th><th>Izoh</th><th>Kategoriya</th><th>Turi</th><th>Summa</th><th></th></tr></thead>
+            <tbody id="transactionBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h2 id="modalTitle">Yangi tranzaksiya</h2>
+        <button class="icon-btn" id="closeModal">×</button>
+      </div>
+      <form id="transactionForm">
+        <input type="hidden" id="editId">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="amount">Summa</label>
+            <input class="field" id="amount" type="number" min="1" required placeholder="Masalan: 150000">
+          </div>
+          <div class="form-group">
+            <label for="currency">Valyuta</label>
+            <select class="field" id="currency" required><option value="UZS">UZS — so'm</option><option value="USD">USD — dollar</option></select>
+          </div>
+          <div class="form-group">
+            <label for="type">Turi</label>
+            <select class="field" id="type" required>
+              <option value="expense">Chiqim</option>
+              <option value="income">Kirim</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="category">Kategoriya</label>
+            <select class="field" id="category" required>
+              <option>Oziq-ovqat</option><option>Transport</option><option>Kommunal</option>
+              <option>Oylik maosh</option><option>Ko'ngilochar</option><option>Sog'liq</option>
+              <option>Ta'lim</option><option>Boshqa</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="date">Sana</label>
+            <input class="field" id="date" type="date" required>
+          </div>
+          <div class="form-group full">
+            <label for="note">Izoh</label>
+            <input class="field" id="note" maxlength="100" placeholder="Masalan: Supermarket xaridi">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" id="cancelModal">Bekor qilish</button>
+          <button type="submit" class="btn btn-primary">Saqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "moliyam_transactions";
+    const BUDGET_KEY = "moliyam_budget";
+    const THEME_KEY = "moliyam_theme";
+    const RATE_KEY = "moliyam_usd_rate";
+    const TEMPLATES_KEY = "moliyam_templates";
+    const GOALS_KEY = "moliyam_goals";
+    const SUBSCRIPTIONS_KEY = "moliyam_subscriptions";
+    const DEBTS_KEY = "moliyam_debts";
+    const DEFAULT_RATE = 12850;
+    const EXPENSE_CATEGORIES = ["Oziq-ovqat","Transport","Kommunal","Ko'ngilochar","Sog'liq","Ta'lim","Boshqa"];
+    const INCOME_CATEGORIES = ["Oylik maosh","Bonus","Sotuv","Keshbek","Boshqa"];
+    function readStored(key, fallback) {
+      try {
+        const value = localStorage.getItem(key);
+        return value === null ? fallback : JSON.parse(value);
+      } catch (error) {
+        console.error("Saqlangan ma'lumotni o'qib bo'lmadi:", key, error);
+        return fallback;
+      }
+    }
+    let transactions = readStored(STORAGE_KEY, []);
+    let budget = Number(localStorage.getItem(BUDGET_KEY) || 0);
+    let exchangeRate = Number(localStorage.getItem(RATE_KEY) || DEFAULT_RATE);
+    let templates = readStored(TEMPLATES_KEY, null) || [
+      {id:crypto.randomUUID(),name:"Tushlik",amount:35000,category:"Oziq-ovqat"},
+      {id:crypto.randomUUID(),name:"Yo'lkira",amount:10000,category:"Transport"},
+      {id:crypto.randomUUID(),name:"Kofe",amount:20000,category:"Ko'ngilochar"}
+    ];
+    let goals = readStored(GOALS_KEY, []);
+    let subscriptions = readStored(SUBSCRIPTIONS_KEY, []);
+    let debts = readStored(DEBTS_KEY, []);
+    let period = "month";
+    let barChart, doughnutChart;
+
+    const uzMonths = ["Yan","Fev","Mar","Apr","May","Iyun","Iyul","Avg","Sen","Okt","Noy","Dek"];
+    const colors = ["#6658d3","#24a77a","#f2a65a","#dc5d67","#5e9ed6","#a66edb","#69b7bd","#98a2b3"];
+    const $ = id => document.getElementById(id);
+    const money = n => new Intl.NumberFormat("uz-UZ").format(Math.round(n || 0)) + " so'm";
+    function localDateString(date) {
+      return [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-");
+    }
+    function persistExtras() {
+      localStorage.setItem(TEMPLATES_KEY, JSON.stringify(templates));
+      localStorage.setItem(GOALS_KEY, JSON.stringify(goals));
+      localStorage.setItem(SUBSCRIPTIONS_KEY, JSON.stringify(subscriptions));
+      localStorage.setItem(DEBTS_KEY, JSON.stringify(debts));
+      localStorage.setItem(RATE_KEY, String(exchangeRate));
+    }
+
+    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions)); }
+    function startOfPeriod() {
+      const now = new Date();
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (period === "week") d.setDate(d.getDate() - 6);
+      if (period === "month" || period === "year") {
+        const day = d.getDate();
+        d.setDate(1);
+        if (period === "month") d.setMonth(d.getMonth() - 1);
+        else d.setFullYear(d.getFullYear() - 1);
+        d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+      }
+      d.setHours(0,0,0,0);
+      return d;
+    }
+    function endOfToday() { const d = new Date(); d.setHours(23,59,59,999); return d; }
+    function periodTransactions() {
+      const start = startOfPeriod(), end = endOfToday();
+      return transactions.filter(t => {
+        const d = new Date(t.date + "T12:00:00");
+        return d >= start && d <= end;
+      });
+    }
+    function toast(message) {
+      $("toast").textContent = message; $("toast").classList.add("show");
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2200);
+    }
+
+    function render() {
+      const allIncome = transactions.filter(t => t.type === "income").reduce((s,t) => s + t.amount, 0);
+      const allExpense = transactions.filter(t => t.type === "expense").reduce((s,t) => s + t.amount, 0);
+      $("balanceValue").textContent = money(allIncome - allExpense);
+
+      const filtered = periodTransactions();
+      const income = filtered.filter(t => t.type === "income");
+      const expense = filtered.filter(t => t.type === "expense");
+      const incomeTotal = income.reduce((s,t) => s + t.amount, 0);
+      const expenseTotal = expense.reduce((s,t) => s + t.amount, 0);
+      const savings = incomeTotal > 0 ? (incomeTotal - expenseTotal) / incomeTotal * 100 : 0;
+      $("incomeValue").textContent = money(incomeTotal);
+      $("expenseValue").textContent = money(expenseTotal);
+      $("incomeCount").textContent = income.length + " ta tranzaksiya";
+      $("expenseCount").textContent = expense.length + " ta tranzaksiya";
+      $("savingsValue").textContent = savings.toFixed(1) + "%";
+      renderTable();
+      renderBudget();
+      renderCharts(filtered);
+      renderInsights(filtered, expenseTotal);
+      renderTemplates();
+      renderGoals();
+      renderSubscriptions();
+      renderDebts();
+    }
+
+    function renderTable() {
+      const query = $("searchInput").value.trim().toLowerCase();
+      const rows = [...transactions]
+        .filter(t => (t.note || "").toLowerCase().includes(query))
+        .sort((a,b) => b.date.localeCompare(a.date));
+      $("transactionBody").innerHTML = rows.length ? rows.map(t => `
+        <tr>
+          <td>${formatDate(t.date)}</td>
+          <td>${escapeHtml(t.note || "Izohsiz")}</td>
+          <td><span class="category"><i class="category-dot"></i>${escapeHtml(t.category)}</span></td>
+          <td><span class="type-badge ${t.type === "income" ? "type-income" : "type-expense"}">${t.type === "income" ? "Kirim" : "Chiqim"}</span></td>
+          <td class="${t.type === "income" ? "income" : "expense"}" style="font-weight:800">${t.type === "income" ? "+" : "-"}${t.currency === "USD" ? "$" + new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(t.originalAmount) + " · " : ""}${money(t.amount)}</td>
+          <td><div class="row-actions">
+            <button class="mini-btn" title="Tahrirlash" data-transaction-edit="${escapeHtml(t.id)}">✎</button>
+            <button class="mini-btn" title="O'chirish" data-transaction-delete="${escapeHtml(t.id)}">⌫</button>
+          </div></td>
+        </tr>`).join("") : `<tr><td colspan="6" class="empty">Tranzaksiyalar topilmadi</td></tr>`;
+    }
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+    }
+    function formatDate(iso) {
+      const d = new Date(iso + "T12:00:00");
+      return d.toLocaleDateString("uz-UZ", {day:"2-digit", month:"short", year:"numeric"});
+    }
+
+    function renderInsights(filtered, expenseTotal) {
+      const start = startOfPeriod();
+      const end = endOfToday();
+      const days = Math.max(1, Math.ceil((end - start + 1) / 86400000));
+      $("insightDaily").textContent = money(expenseTotal / days) + " / kun";
+      const byCategory = {};
+      filtered.filter(t => t.type === "expense").forEach(t => byCategory[t.category] = (byCategory[t.category] || 0) + t.amount);
+      const top = Object.entries(byCategory).sort((a,b) => b[1] - a[1])[0];
+      $("insightCategory").textContent = top
+        ? `${top[0]} · ${expenseTotal ? Math.round(top[1] / expenseTotal * 100) : 0}%`
+        : "Hozircha chiqim yo'q";
+
+      const previousStart = new Date(start.getTime() - (end.getTime() - start.getTime() + 1));
+      const previousEnd = new Date(start.getTime() - 1);
+      const previousExpense = transactions.filter(t => {
+        const d = new Date(t.date + "T12:00:00");
+        return t.type === "expense" && d >= previousStart && d <= previousEnd;
+      }).reduce((sum,t) => sum + t.amount, 0);
+      if (!previousExpense) {
+        $("insightChange").textContent = expenseTotal ? "Oldingi davrda chiqim yo'q" : "Taqqoslash uchun ma'lumot yo'q";
+        $("insightChange").className = "insight-value";
+      } else {
+        const change = (expenseTotal - previousExpense) / previousExpense * 100;
+        $("insightChange").textContent = `${change > 0 ? "+" : ""}${change.toFixed(1)}% · ${change > 0 ? "ko'proq" : change < 0 ? "kamroq" : "o'zgarmadi"}`;
+        $("insightChange").className = "insight-value " + (change > 0 ? "expense" : change < 0 ? "income" : "");
+      }
+    }
+
+    function renderTemplates() {
+      $("templateList").innerHTML = templates.length ? templates.map(t =>
+        `<button class="quick-chip" data-template-id="${escapeHtml(t.id)}">${escapeHtml(t.name)} · ${money(t.amount)} <span aria-hidden="true">＋</span></button>`
+      ).join("") : `<span class="muted" style="font-size:12px">Hozircha shablon yo'q. Yangi shablon qo'shing.</span>`;
+    }
+
+    function renderGoals() {
+      $("goalList").innerHTML = goals.length ? goals.map(g => {
+        const raised = Math.max(0, Number(g.raised) || 0);
+        const target = Math.max(1, Number(g.target) || 1);
+        const percent = Math.min(100, Math.round(raised / target * 100));
+        return `<div class="list-item">
+          <div class="list-item-main"><div class="list-item-title">${escapeHtml(g.name)}</div>
+            <div class="list-item-sub">${money(raised)} / ${money(target)} · ${percent}%</div>
+            <div class="goal-progress"><div class="progress"><div style="width:${percent}%;background:var(--primary)"></div></div></div>
+          </div>
+          <div class="list-item-actions"><button class="btn btn-secondary small-btn" data-goal-add="${escapeHtml(g.id)}">＋ Ajratish</button><button class="mini-btn" title="Maqsadni o'chirish" data-goal-delete="${escapeHtml(g.id)}">⌫</button></div>
+        </div>`;
+      }).join("") : `<div class="empty">Hali maqsad qo'shilmagan</div>`;
+    }
+
+    function renderSubscriptions() {
+      $("subscriptionList").innerHTML = subscriptions.length ? subscriptions.map(s =>
+        `<div class="list-item"><div class="list-item-main"><div class="list-item-title">${escapeHtml(s.name)}</div><div class="list-item-sub">Har oy · ${money(s.amount)}</div></div>
+          <div class="list-item-actions"><button class="btn btn-secondary small-btn" data-subscription-pay="${escapeHtml(s.id)}">To'lovni qayd etish</button><button class="mini-btn" title="Obunani o'chirish" data-subscription-delete="${escapeHtml(s.id)}">⌫</button></div></div>`
+      ).join("") : `<div class="empty">Hali takrorlanuvchi to'lov yo'q</div>`;
+    }
+
+    function renderDebts() {
+      $("debtList").innerHTML = debts.length ? debts.slice().sort((a,b) => b.date.localeCompare(a.date)).map(d =>
+        `<div class="list-item"><div class="list-item-main"><div class="list-item-title">${d.type === "given" ? "Qarz berdim" : "Qarz oldim"} · ${escapeHtml(d.person)}</div>
+          <div class="list-item-sub">${formatDate(d.date)} · ${money(d.amount)}</div></div>
+          <div class="list-item-actions">${d.paid ? '<span class="type-badge type-income">To&#39;landi</span>' : `<button class="btn btn-secondary small-btn" data-debt-paid="${escapeHtml(d.id)}">To'landi</button>`}<button class="mini-btn" title="Qarz yozuvini o'chirish" data-debt-delete="${escapeHtml(d.id)}">⌫</button></div></div>`
+      ).join("") : `<div class="empty">Qarz yozuvi yo'q</div>`;
+    }
+
+    function renderBudget() {
+      const now = new Date();
+      const spent = transactions
+        .filter(t => t.type === "expense")
+        .filter(t => { const d = new Date(t.date+"T12:00:00"); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); })
+        .reduce((s,t) => s + t.amount, 0);
+      const percent = budget ? Math.min(spent / budget * 100, 100) : 0;
+      $("budgetSpent").textContent = money(spent);
+      $("budgetLimitText").textContent = budget ? "Limit: " + money(budget) : "Limit o'rnatilmagan";
+      $("budgetPercent").textContent = Math.round(percent) + "% ishlatilgan";
+      $("budgetRemaining").textContent = budget ? "Qoldiq: " + money(Math.max(budget-spent,0)) : "Qoldiq: —";
+      const bar = $("budgetProgress");
+      bar.style.width = percent + "%";
+      bar.style.background = (budget && percent >= 80) ? "var(--red)" : "var(--green)";
+      $("budgetInput").value = budget || "";
+    }
+
+    function renderCharts(filtered) {
+      const text = getComputedStyle(document.documentElement).getPropertyValue("--muted").trim();
+      const grid = getComputedStyle(document.documentElement).getPropertyValue("--line").trim();
+      if (typeof Chart === "undefined") return;
+      Chart.defaults.font.family = "Manrope";
+      Chart.defaults.color = text;
+
+      const barData = getBarData(filtered);
+      if (!barChart) {
+        barChart = new Chart($("barChart"), {
+          type:"bar",
+          data:{labels:barData.labels,datasets:[
+            {label:"Kirim",data:barData.income,backgroundColor:"#24a77a",borderRadius:5,barPercentage:.55},
+            {label:"Chiqim",data:barData.expense,backgroundColor:"#dc5d67",borderRadius:5,barPercentage:.55}
+          ]},
+          options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:8,usePointStyle:true,pointStyle:"circle"}},tooltip:{callbacks:{label:c => c.dataset.label+": "+money(c.raw)}}},scales:{x:{grid:{display:false},border:{display:false}},y:{grid:{color:grid},border:{display:false},ticks:{callback:v => v >= 1000000 ? (v/1000000)+" mln" : v >= 1000 ? (v/1000)+" ming" : v}}}}
+        });
+      } else {
+        barChart.data.labels = barData.labels;
+        barChart.data.datasets[0].data = barData.income;
+        barChart.data.datasets[1].data = barData.expense;
+        barChart.update();
+      }
+
+      const categoryTotals = {};
+      filtered.filter(t => t.type === "expense").forEach(t => categoryTotals[t.category] = (categoryTotals[t.category] || 0) + t.amount);
+      const donutLabels = Object.keys(categoryTotals);
+      const donutData = Object.values(categoryTotals);
+      if (!doughnutChart) {
+        doughnutChart = new Chart($("doughnutChart"), {
+          type:"doughnut",
+          data:{labels:donutLabels,datasets:[{data:donutData,backgroundColor:colors,borderWidth:0,hoverOffset:5}]},
+          options:{responsive:true,maintainAspectRatio:false,cutout:"68%",plugins:{legend:{position:"bottom",labels:{boxWidth:8,usePointStyle:true,pointStyle:"circle",padding:12}},tooltip:{callbacks:{label:c => c.label+": "+money(c.raw)}}}}
+        });
+      } else {
+        doughnutChart.data.labels = donutLabels;
+        doughnutChart.data.datasets[0].data = donutData;
+        doughnutChart.update();
+      }
+      barChart.options.plugins.legend.labels.color = text;
+      barChart.options.scales.x.ticks = barChart.options.scales.x.ticks || {};
+      barChart.options.scales.x.grid = Object.assign({}, barChart.options.scales.x.grid, {color:grid});
+      barChart.options.scales.x.border = {display:false,color:grid};
+      barChart.options.scales.x.ticks.color = text;
+      barChart.options.scales.y.ticks = barChart.options.scales.y.ticks || {};
+      barChart.options.scales.y.grid = Object.assign({}, barChart.options.scales.y.grid, {color:grid});
+      barChart.options.scales.y.border = {display:false,color:grid};
+      barChart.options.scales.y.ticks.color = text;
+      barChart.update("none");
+      doughnutChart.options.plugins.legend.labels.color = text;
+      doughnutChart.update("none");
+    }
+
+    function getBarData(filtered) {
+      if (period === "week") {
+        const labels=[], income=[], expense=[];
+        for (let i=6;i>=0;i--) {
+          const d = new Date(); d.setDate(d.getDate()-i);
+          const key = localDateString(d);
+          labels.push(d.toLocaleDateString("uz-UZ",{weekday:"short"}));
+          income.push(filtered.filter(t => t.date===key && t.type==="income").reduce((s,t)=>s+t.amount,0));
+          expense.push(filtered.filter(t => t.date===key && t.type==="expense").reduce((s,t)=>s+t.amount,0));
+        }
+        return {labels,income,expense};
+      }
+      if (period === "year") {
+        const labels=uzMonths, income=Array(12).fill(0), expense=Array(12).fill(0), now=new Date();
+        filtered.forEach(t => { const d=new Date(t.date+"T12:00:00"); if(d.getFullYear()===now.getFullYear()) { const i=d.getMonth(); (t.type==="income"?income:expense)[i]+=t.amount; } });
+        return {labels,income,expense};
+      }
+      const labels=[], income=[], expense=[], now=new Date();
+      for(let i=3;i>=0;i--) {
+        const end=new Date(now);
+        end.setDate(now.getDate()-i*7);
+        const start=new Date(end);
+        start.setDate(end.getDate()-6);
+        labels.push(start.toLocaleDateString("uz-UZ",{day:"numeric",month:"short"})+"–"+end.toLocaleDateString("uz-UZ",{day:"numeric"}));
+        income.push(filtered.filter(t => {const d=new Date(t.date+"T12:00:00");return t.type==="income"&&d>=start&&d<=end;}).reduce((s,t)=>s+t.amount,0));
+        expense.push(filtered.filter(t => {const d=new Date(t.date+"T12:00:00");return t.type==="expense"&&d>=start&&d<=end;}).reduce((s,t)=>s+t.amount,0));
+      }
+      return {labels,income,expense};
+    }
+
+    function openModal(transaction) {
+      $("modal").classList.add("open");
+      $("modalTitle").textContent = transaction ? "Tranzaksiyani tahrirlash" : "Yangi tranzaksiya";
+      $("editId").value = transaction ? transaction.id : "";
+      $("type").value = transaction ? transaction.type : "expense";
+      updateCategoryOptions(transaction ? transaction.category : "");
+      $("amount").value = transaction ? (transaction.currency === "USD" ? transaction.originalAmount : transaction.amount) : "";
+      $("currency").value = transaction && transaction.currency === "USD" ? "USD" : "UZS";
+      $("date").value = transaction ? transaction.date : localDateString(new Date());
+      $("note").value = transaction ? transaction.note : "";
+    }
+    function openSalaryModal() {
+      openModal();
+      $("modalTitle").textContent = "Oylik maosh qo'shish";
+      $("type").value = "income";
+      updateCategoryOptions("Oylik maosh");
+      $("note").value = "Oylik maosh";
+      $("amount").focus();
+    }
+    function openExpenseModal() {
+      openModal();
+      $("modalTitle").textContent = "Xarajat qo'shish";
+      $("type").value = "expense";
+      updateCategoryOptions("Oziq-ovqat");
+      $("note").value = "";
+      $("amount").focus();
+    }
+    function updateCategoryOptions(selected) {
+      const categories = $("type").value === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+      $("category").innerHTML = categories.map(category => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join("");
+      $("category").value = categories.includes(selected) ? selected : categories[0];
+    }
+    function closeModal() { $("modal").classList.remove("open"); }
+    window.editTransaction = id => openModal(transactions.find(t => t.id === id));
+    window.deleteTransaction = id => {
+      if (!confirm("Bu tranzaksiya o'chirilsinmi?")) return;
+      transactions = transactions.filter(t => t.id !== id); save(); render(); toast("Tranzaksiya o'chirildi");
+    };
+
+    function exportCSV() {
+      const rows = [["Sana","Izoh","Kategoriya","Turi","Valyuta","Kiritilgan summa","UZS summa"], ...[...transactions].sort((a,b)=>b.date.localeCompare(a.date)).map(t =>
+        [t.date,t.note||"",t.category,t.type==="income"?"Kirim":"Chiqim",t.currency||"UZS",t.originalAmount||t.amount,t.amount])];
+      const csv = "\ufeff" + rows.map(row => row.map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+      const url = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+      const a = document.createElement("a"); a.href=url; a.download="moliyam-hisobot.csv"; a.click();
+      URL.revokeObjectURL(url); toast("Hisobot yuklab olindi");
+    }
+
+    function downloadJSON() {
+      const backup = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        transactions, budget, exchangeRate,
+        theme: document.documentElement.dataset.theme,
+        templates, goals, subscriptions, debts
+      };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], {type:"application/json"}));
+      const a = document.createElement("a");
+      a.href = url; a.download = "moliyam-backup.json"; a.click();
+      URL.revokeObjectURL(url);
+      toast("JSON zaxira yuklab olindi");
+    }
+
+    function restoreJSON(file) {
+      const reader = new FileReader();
+      reader.onerror = () => toast("Faylni o'qishda xatolik yuz berdi");
+      reader.onload = () => {
+        let backup;
+        try {
+          backup = JSON.parse(String(reader.result));
+        } catch (error) {
+          console.error("JSON zaxira formati noto'g'ri:", error);
+          toast("JSON faylni o'qib bo'lmadi");
+          return;
+        }
+        const valid = backup && Array.isArray(backup.transactions) &&
+          backup.transactions.every(t => t && typeof t.id === "string" && Number.isFinite(Number(t.amount)) &&
+            ["income","expense"].includes(t.type) && /^\d{4}-\d{2}-\d{2}$/.test(t.date)) &&
+          (backup.templates === undefined || Array.isArray(backup.templates) && backup.templates.every(t => t && typeof t.id === "string" && typeof t.name === "string" && Number.isFinite(Number(t.amount)))) &&
+          (backup.goals === undefined || Array.isArray(backup.goals) && backup.goals.every(g => g && typeof g.name === "string" && Number.isFinite(Number(g.target)))) &&
+          (backup.subscriptions === undefined || Array.isArray(backup.subscriptions) && backup.subscriptions.every(s => s && typeof s.name === "string" && Number.isFinite(Number(s.amount)))) &&
+          (backup.debts === undefined || Array.isArray(backup.debts) && backup.debts.every(d => d && typeof d.person === "string" && Number.isFinite(Number(d.amount))));
+        if (!valid) {
+          toast("Zaxira faylining tuzilishi noto'g'ri");
+          return;
+        }
+        if (!confirm("Joriy ma'lumotlar JSON zaxiradagi ma'lumotlar bilan almashtirilsinmi?")) return;
+        transactions = backup.transactions.map(t => ({
+          ...t, amount: Number(t.amount), currency: t.currency === "USD" ? "USD" : "UZS",
+          originalAmount: Number(t.originalAmount || t.amount), exchangeRate: Number(t.exchangeRate || backup.exchangeRate || DEFAULT_RATE)
+        }));
+        budget = Math.max(0, Number(backup.budget) || 0);
+        exchangeRate = Math.max(1, Number(backup.exchangeRate) || DEFAULT_RATE);
+        templates = Array.isArray(backup.templates) ? backup.templates : [];
+        goals = Array.isArray(backup.goals) ? backup.goals : [];
+        subscriptions = Array.isArray(backup.subscriptions) ? backup.subscriptions : [];
+        debts = Array.isArray(backup.debts) ? backup.debts : [];
+        if (backup.theme === "dark" || backup.theme === "light") {
+          document.documentElement.dataset.theme = backup.theme;
+          localStorage.setItem(THEME_KEY, backup.theme);
+          $("themeToggle").textContent = backup.theme === "dark" ? "☀" : "☾";
+        }
+        save();
+        localStorage.setItem(BUDGET_KEY, String(budget));
+        persistExtras();
+        $("exchangeRate").value = exchangeRate;
+        render();
+        toast("Ma'lumotlar zaxiradan tiklandi");
+      };
+      reader.readAsText(file);
+    }
+
+    $("periodTabs").addEventListener("click", e => {
+      const btn=e.target.closest("button[data-period]"); if(!btn)return;
+      period=btn.dataset.period;
+      document.querySelectorAll("#periodTabs button").forEach(b=>b.classList.toggle("active",b===btn));
+      render();
+    });
+    $("addExpenseBtn").addEventListener("click",openExpenseModal);
+    $("addSalaryBtn").addEventListener("click",openSalaryModal);
+    $("closeModal").addEventListener("click",closeModal);
+    $("cancelModal").addEventListener("click",closeModal);
+    $("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeModal();});
+    $("searchInput").addEventListener("input",renderTable);
+    $("exportBtn").addEventListener("click",exportCSV);
+    $("exportJsonBtn").addEventListener("click",downloadJSON);
+    $("importJsonBtn").addEventListener("click",()=>$("importFile").click());
+    $("importFile").addEventListener("change",e=>{
+      const file=e.target.files && e.target.files[0];
+      if(file)restoreJSON(file);
+      e.target.value="";
+    });
+    $("exchangeRate").value=exchangeRate;
+    $("exchangeRate").addEventListener("change",()=>{
+      const rate=Number($("exchangeRate").value);
+      if(!Number.isFinite(rate)||rate<=0) {
+        $("exchangeRate").value=exchangeRate;
+        toast("Dollar kursi 0 dan katta bo'lishi kerak");
+        return;
+      }
+      exchangeRate=rate;
+      localStorage.setItem(RATE_KEY,String(exchangeRate));
+      toast("Dollar kursi saqlandi");
+    });
+    $("type").addEventListener("change",()=>updateCategoryOptions(""));
+    $("currency").addEventListener("change",()=>{
+      $("amount").placeholder=$("currency").value==="USD"?"Masalan: 10.50 USD":"Masalan: 150000 so'm";
+    });
+    $("addTemplateBtn").addEventListener("click",()=>{
+      const name=prompt("Shablon nomini kiriting:");
+      if(name===null)return;
+      const cleanName=name.trim();
+      if(!cleanName){toast("Shablon nomi bo'sh bo'lmasin");return;}
+      const amount=Number(prompt("Summa (so'm):"));
+      if(!Number.isFinite(amount)||amount<=0){toast("To'g'ri summani kiriting");return;}
+      const categoryNumber=Number(prompt("Kategoriya raqamini tanlang:\n1. Oziq-ovqat\n2. Transport\n3. Kommunal\n4. Ko'ngilochar\n5. Sog'liq\n6. Ta'lim\n7. Boshqa","1"));
+      const category=EXPENSE_CATEGORIES[categoryNumber-1]||"Boshqa";
+      templates.push({id:crypto.randomUUID(),name:cleanName,amount,category});
+      persistExtras();renderTemplates();toast("Shablon qo'shildi");
+    });
+    $("templateList").addEventListener("click",e=>{
+      const button=e.target.closest("[data-template-id]");if(!button)return;
+      const template=templates.find(t=>t.id===button.dataset.templateId);if(!template)return;
+      transactions.push({id:crypto.randomUUID(),amount:Number(template.amount),originalAmount:Number(template.amount),currency:"UZS",exchangeRate,date:localDateString(new Date()),type:"expense",category:template.category,note:template.name});
+      save();render();toast("Tezkor chiqim qo'shildi");
+    });
+    $("goalForm").addEventListener("submit",e=>{
+      e.preventDefault();
+      goals.push({id:crypto.randomUUID(),name:$("goalName").value.trim(),target:Number($("goalTarget").value),raised:0});
+      persistExtras();$("goalForm").reset();renderGoals();toast("Maqsad qo'shildi");
+    });
+    $("subscriptionForm").addEventListener("submit",e=>{
+      e.preventDefault();
+      subscriptions.push({id:crypto.randomUUID(),name:$("subscriptionName").value.trim(),amount:Number($("subscriptionAmount").value)});
+      persistExtras();$("subscriptionForm").reset();renderSubscriptions();toast("Takrorlanuvchi to'lov qo'shildi");
+    });
+    $("debtDate").value=localDateString(new Date());
+    $("debtForm").addEventListener("submit",e=>{
+      e.preventDefault();
+      debts.push({id:crypto.randomUUID(),type:$("debtType").value,person:$("debtPerson").value.trim(),amount:Number($("debtAmount").value),date:$("debtDate").value,paid:false});
+      persistExtras();$("debtForm").reset();$("debtDate").value=localDateString(new Date());renderDebts();toast("Qarz qayd etildi");
+    });
+    document.addEventListener("click",e=>{
+      const transactionEdit=e.target.closest("[data-transaction-edit]");
+      if(transactionEdit){const transaction=transactions.find(t=>t.id===transactionEdit.dataset.transactionEdit);if(transaction)openModal(transaction);}
+      const transactionDelete=e.target.closest("[data-transaction-delete]");
+      if(transactionDelete)window.deleteTransaction(transactionDelete.dataset.transactionDelete);
+      const goalAdd=e.target.closest("[data-goal-add]");
+      if(goalAdd) {
+        const goal=goals.find(g=>g.id===goalAdd.dataset.goalAdd);if(!goal)return;
+        const remaining=Math.max(0,Number(goal.target)-Number(goal.raised||0));
+        if(!remaining){toast("Bu maqsad summasi to'plangan");return;}
+        const amount=Number(prompt("Maqsadga ajratiladigan summa (so'm):",String(remaining)));
+        if(!Number.isFinite(amount)||amount<=0){toast("To'g'ri summani kiriting");return;}
+        goal.raised=Math.min(Number(goal.target),Number(goal.raised||0)+amount);
+        persistExtras();renderGoals();toast("Jamg'arma yangilandi");
+      }
+      const goalDelete=e.target.closest("[data-goal-delete]");
+      if(goalDelete&&confirm("Maqsad o'chirilsinmi?")){goals=goals.filter(g=>g.id!==goalDelete.dataset.goalDelete);persistExtras();renderGoals();}
+      const subPay=e.target.closest("[data-subscription-pay]");
+      if(subPay) {
+        const sub=subscriptions.find(s=>s.id===subPay.dataset.subscriptionPay);if(!sub)return;
+        const normalized=sub.name.toLowerCase();
+        const category=/kommunal|internet|elektr|suv|gaz/.test(normalized)?"Kommunal":"Boshqa";
+        transactions.push({id:crypto.randomUUID(),amount:Number(sub.amount),originalAmount:Number(sub.amount),currency:"UZS",exchangeRate,date:localDateString(new Date()),type:"expense",category,note:sub.name});
+        save();render();toast("To'lov tranzaksiyalarga qo'shildi");
+      }
+      const subDelete=e.target.closest("[data-subscription-delete]");
+      if(subDelete&&confirm("Takrorlanuvchi to'lov o'chirilsinmi?")){subscriptions=subscriptions.filter(s=>s.id!==subDelete.dataset.subscriptionDelete);persistExtras();renderSubscriptions();}
+      const debtPaid=e.target.closest("[data-debt-paid]");
+      if(debtPaid){const debt=debts.find(d=>d.id===debtPaid.dataset.debtPaid);if(debt){debt.paid=true;persistExtras();renderDebts();toast("Qarz yopildi");}}
+      const debtDelete=e.target.closest("[data-debt-delete]");
+      if(debtDelete&&confirm("Qarz yozuvi o'chirilsinmi?")){debts=debts.filter(d=>d.id!==debtDelete.dataset.debtDelete);persistExtras();renderDebts();}
+    });
+    $("saveBudgetBtn").addEventListener("click",()=>{
+      budget=Math.max(0,Number($("budgetInput").value)||0);
+      localStorage.setItem(BUDGET_KEY,String(budget)); renderBudget(); toast("Oylik limit saqlandi");
+    });
+    $("transactionForm").addEventListener("submit",e=>{
+      e.preventDefault();
+      const id=$("editId").value;
+      const originalAmount=Number($("amount").value);
+      const currency=$("currency").value;
+      const item={id:id||crypto.randomUUID(),amount:currency==="USD"?originalAmount*exchangeRate:originalAmount,originalAmount,currency,exchangeRate,type:$("type").value,category:$("category").value,date:$("date").value,note:$("note").value.trim()};
+      if(id)transactions=transactions.map(t=>t.id===id?item:t); else transactions.push(item);
+      save(); closeModal(); render(); toast(id?"Tranzaksiya yangilandi":"Tranzaksiya qo'shildi");
+    });
+    document.querySelectorAll("[data-scroll]").forEach(btn=>btn.addEventListener("click",()=>{
+      document.querySelectorAll("[data-scroll]").forEach(b=>b.classList.remove("active")); btn.classList.add("active");
+      $(btn.dataset.scroll).scrollIntoView({behavior:"smooth"});
+    }));
+    $("themeToggle").addEventListener("click",()=>{
+      const dark=document.documentElement.dataset.theme==="dark";
+      document.documentElement.dataset.theme=dark?"light":"dark";
+      localStorage.setItem(THEME_KEY,dark?"light":"dark");
+      $("themeToggle").textContent=dark?"☾":"☀";
+      render();
+    });
+
+    document.documentElement.dataset.theme=localStorage.getItem(THEME_KEY)||"light";
+    $("themeToggle").textContent=document.documentElement.dataset.theme==="dark"?"☀":"☾";
+    $("todayText").textContent=new Date().toLocaleDateString("uz-UZ",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+    persistExtras();
+    render();
+  </script>
+</body>
+</html>
